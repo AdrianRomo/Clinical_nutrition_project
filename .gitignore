@@ -6,3 +6,5 @@ db.sqlite3
 staticfiles/
 .pytest_cache/
 node_modules/
+.idea/
+.DS_Store
