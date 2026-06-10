@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load nrq_extras %}
+{% block title %}New Screening · Nutrition Risk Queue{% endblock %}
+{% block content %}
+
+{% include "nrq/_wizard_steps.html" with step=1 %}
+
+<div class="max-w-3xl">
+  <h1 class="text-2xl font-bold text-slate-900">Who are you screening?</h1>
+  <p class="text-sm text-slate-500 mt-1">Pick a patient to begin a nutrition risk screening.</p>
+
+  <form method="get" class="relative mt-5 mb-4">
+    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">{% icon "search" "w-4 h-4" %}</span>
+    <input name="q" value="{{ q }}" placeholder="Search by name or MRN…" class="input pl-9" autofocus>
+  </form>
+
+  <div class="card divide-y divide-slate-50 overflow-hidden">
+    {% for p in patients %}
+    <a href="{% url 'new_screening' p.pk %}" class="flex items-center justify-between px-5 py-3.5 hover:bg-slate-50/70 transition">
+      <div class="flex items-center gap-3">
+        <span class="grid place-items-center w-9 h-9 rounded-full bg-slate-100 text-slate-500 font-semibold text-sm">{{ p.first_name|first }}{{ p.last_name|first }}</span>
+        <div>
+          <div class="font-medium text-slate-900">{{ p.full_name }}</div>
+          <div class="text-xs text-slate-400">{{ p.mrn }} · {{ p.ward|default:"—" }} {{ p.room_bed }} · age {{ p.age }}</div>
+        </div>
+      </div>
+      <span class="flex items-center gap-3">
+        {% with s=p.latest_screening %}{% if s %}{% risk_badge s.risk_category %}{% else %}<span class="badge badge-neutral">Not screened</span>{% endif %}{% endwith %}
+        <span class="text-brand-500">{% icon "arrow-right" "w-4 h-4" %}</span>
+      </span>
+    </a>
+    {% empty %}
+    <div class="px-5 py-12 text-center">
+      <div class="grid place-items-center w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto mb-3">{% icon "patients" "w-6 h-6" %}</div>
+      <div class="font-medium text-slate-700">No matching patients.</div>
+      {% if role_is_nurse %}<a href="{% url 'patient_create' %}" class="btn btn-secondary btn-sm mt-3">+ Register a new patient</a>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

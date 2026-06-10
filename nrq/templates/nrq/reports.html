@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load nrq_extras %}
+{% block title %}Reports · Nutrition Risk Queue{% endblock %}
+{% block content %}
+
+<div class="mb-6">
+  <h1 class="text-2xl font-bold text-slate-900">Reports</h1>
+  <p class="text-sm text-slate-500">Audit-friendly counts from your screening data — last {{ r.window_days }} days.</p>
+</div>
+
+<!-- Summary -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  {% include "nrq/_stat_card.html" with label="Screenings (window)" value=r.screenings_total icon="screening" accent="brand" %}
+  {% include "nrq/_stat_card.html" with label="High-risk results" value=r.risk_distribution.2.count icon="warning" accent="rose" %}
+  {% include "nrq/_stat_card.html" with label="Reassessment completion" value=r.reassessment.completion_pct|stringformat:"s"|add:"%" icon="check" accent="emerald" %}
+  {% include "nrq/_stat_card.html" with label="Overdue reassessments" value=r.reassessment.overdue icon="clock" accent="red" %}
+</div>
+
+<div class="grid lg:grid-cols-3 gap-6">
+  <!-- Screenings by day -->
+  <section class="card p-5 lg:col-span-2">
+    <h2 class="section-title mb-4">Screenings by day</h2>
+    <div class="flex items-end gap-1.5 h-40">
+      {% for d in r.screenings_by_day %}
+      <div class="flex-1 flex flex-col items-center justify-end h-full group">
+        <div class="w-full rounded-t-md bg-brand-500/80 group-hover:bg-brand-600 transition relative" style="height: {{ d.count|pct:r.screenings_max }}%; min-height: 3px;">
+          <span class="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-slate-500 opacity-0 group-hover:opacity-100">{{ d.count }}</span>
+        </div>
+        <span class="mt-1.5 text-[9px] text-slate-400">{{ d.date|date:"j" }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Risk distribution -->
+  <section class="card p-5">
+    <h2 class="section-title mb-4">Risk distribution</h2>
+    <div class="space-y-3">
+      {% for risk in r.risk_distribution %}
+      <div>
+        <div class="flex justify-between text-xs mb-1"><span class="text-slate-600 capitalize">{{ risk.label }}</span><span class="font-semibold text-slate-700">{{ risk.count }}</span></div>
+        <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+          <div class="h-full rounded-full {% if risk.key == 'high' %}bg-rose-500{% elif risk.key == 'medium' %}bg-amber-500{% else %}bg-emerald-500{% endif %}" style="width: {{ risk.count|pct:r.risk_total }}%;"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Open referrals by status -->
+  <section class="card p-5">
+    <h2 class="section-title mb-4">Open referrals by status</h2>
+    <div class="space-y-2">
+      {% for s in r.referrals_by_status %}
+      <div class="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm">
+        <span class="text-slate-600">{{ s.label }}</span><span class="font-bold text-slate-900">{{ s.count }}</span>
+      </div>
+      {% empty %}<div class="text-sm text-slate-400">No open referrals.</div>{% endfor %}
+    </div>
+  </section>
+
+  <!-- Reassessment completion -->
+  <section class="card p-5">
+    <h2 class="section-title mb-4">Reassessment completion</h2>
+    <div class="flex items-center gap-5">
+      <div class="relative w-24 h-24 shrink-0">
+        <svg viewBox="0 0 36 36" class="w-24 h-24 -rotate-90">
+          <circle cx="18" cy="18" r="15.9" fill="none" stroke="#e2e8f0" stroke-width="3.5"/>
+          <circle cx="18" cy="18" r="15.9" fill="none" stroke="#10b981" stroke-width="3.5"
+                  stroke-dasharray="{{ r.reassessment.completion_pct }} 100" stroke-linecap="round"/>
+        </svg>
+        <div class="absolute inset-0 grid place-items-center text-lg font-extrabold text-slate-900">{{ r.reassessment.completion_pct }}%</div>
+      </div>
+      <dl class="text-sm space-y-1.5 flex-1">
+        <div class="flex justify-between"><dt class="text-slate-400">Completed</dt><dd class="font-semibold text-emerald-600">{{ r.reassessment.done }}</dd></div>
+        <div class="flex justify-between"><dt class="text-slate-400">Open</dt><dd class="font-semibold text-slate-700">{{ r.reassessment.open }}</dd></div>
+        <div class="flex justify-between"><dt class="text-slate-400">Overdue</dt><dd class="font-semibold text-red-600">{{ r.reassessment.overdue }}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- High-risk by ward -->
+  <section class="card p-5">
+    <h2 class="section-title mb-4">High-risk patients by ward</h2>
+    <div class="space-y-3">
+      {% for w in r.high_by_ward %}
+      <div>
+        <div class="flex justify-between text-xs mb-1"><span class="text-slate-600">{{ w.ward }}</span><span class="font-semibold text-slate-700">{{ w.count }}</span></div>
+        <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+          <div class="h-full rounded-full bg-rose-500" style="width: {{ w.count|pct:r.high_by_ward_max }}%;"></div>
+        </div>
+      </div>
+      {% empty %}<div class="text-sm text-slate-400">No high-risk patients recorded.</div>{% endfor %}
+    </div>
+  </section>
+</div>
+
+<p class="mt-6 text-xs text-slate-400 flex items-center gap-2">{% icon "shield" "w-4 h-4 text-slate-300" %} Figures are deterministic counts from screening records — no AI estimation.</p>
+{% endblock %}

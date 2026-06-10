@@ -1,0 +1,29 @@
+{% load nrq_extras %}
+<tr id="referral-row-{{ referral.pk }}" class="hover:bg-slate-50/70 transition
+    {% if referral.risk_category == 'high' %}border-l-2 border-l-rose-400{% endif %}">
+  <td class="td">
+    <a href="{% url 'referral_detail' referral.pk %}" class="font-medium text-slate-900 hover:text-brand-700">{{ referral.patient.full_name }}</a>
+    <div class="text-xs text-slate-400">{{ referral.patient.mrn }}</div>
+  </td>
+  <td class="td text-slate-500">{{ referral.patient.ward|default:"—" }}<span class="text-slate-300"> · </span>{{ referral.patient.room_bed }}</td>
+  <td class="td">
+    {% risk_badge referral.risk_category %}
+    {% if today and referral.reassessment_due and referral.reassessment_due < today %}<span class="badge badge-overdue mt-1">Overdue</span>{% endif %}
+  </td>
+  <td class="td font-semibold">{% if referral.screening %}{{ referral.screening.total_score }}{% else %}—{% endif %}</td>
+  <td class="td text-slate-500">{% if referral.screening %}{{ referral.screening.get_screening_type_display }}{% else %}—{% endif %}</td>
+  <td class="td text-slate-400 text-xs">{{ referral.created_at|timesince }}</td>
+  <td class="td"><span class="badge badge-neutral">{{ referral.get_status_display }}</span></td>
+  <td class="td text-slate-500">{{ referral.assigned_dietitian.get_username|default:"—" }}</td>
+  <td class="td">
+    <div class="flex items-center justify-end gap-1.5">
+      {% if role_is_dietitian and referral.is_open and not referral.assigned_dietitian %}
+        <button hx-post="{% url 'referral_assign_self' referral.pk %}"
+                hx-target="#referral-row-{{ referral.pk }}" hx-swap="outerHTML"
+                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                class="btn btn-primary btn-sm">Assign me</button>
+      {% endif %}
+      <a href="{% url 'referral_detail' referral.pk %}" class="btn btn-secondary btn-sm">Open</a>
+    </div>
+  </td>
+</tr>

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load nrq_extras %}
+{% block title %}Tasks · Nutrition Risk Queue{% endblock %}
+{% block content %}
+
+<div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Tasks</h1>
+    <p class="text-sm text-slate-500">Follow-ups, monitoring, and reassessments in one place.</p>
+  </div>
+  <a href="{% url 'task_create' %}" class="btn btn-primary btn-sm">{% icon "plus" "w-4 h-4" %} New task</a>
+</div>
+
+<div class="flex flex-wrap gap-2 mb-5">
+  {% for key, label in views.items %}
+  <a href="?view={{ key }}" class="pill {% if active_view == key %}pill-on{% else %}pill-off{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="card overflow-hidden">
+  <div class="overflow-x-auto">
+  <table class="w-full min-w-[720px]">
+    <thead><tr class="border-b border-slate-100 bg-slate-50/50">
+      <th class="th">Patient</th><th class="th">Task</th><th class="th">Priority</th>
+      <th class="th">Due</th><th class="th">Assigned</th><th class="th">Status</th><th class="th text-right">Action</th>
+    </tr></thead>
+    <tbody class="divide-y divide-slate-50">
+      {% for task in tasks %}{% include "nrq/_task_row.html" %}
+      {% empty %}
+      <tr><td colspan="7" class="px-5 py-16 text-center">
+        <div class="grid place-items-center w-12 h-12 rounded-full bg-emerald-50 text-emerald-500 mx-auto mb-3">{% icon "check" "w-6 h-6" %}</div>
+        <div class="font-medium text-slate-700">
+          {% if active_view == 'overdue' %}No overdue tasks. Everything is on track.
+          {% elif active_view == 'mine' %}You have no open tasks assigned.
+          {% else %}No tasks here.{% endif %}
+        </div>
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load nrq_extras %}
+{% block title %}Referral #{{ referral.pk }} · Nutrition Risk Queue{% endblock %}
+{% block content %}
+
+<div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+  <div>
+    <div class="flex items-center gap-2.5">
+      <h1 class="text-2xl font-bold text-slate-900">Referral #{{ referral.pk }}</h1>
+      {% risk_badge referral.risk_category %}
+    </div>
+    <div class="text-sm text-slate-500 mt-0.5">
+      <a href="{% url 'patient_detail' referral.patient.pk %}" class="text-brand-600 hover:text-brand-700 font-medium">{{ referral.patient.full_name }}</a>
+      · MRN {{ referral.patient.mrn }} · {{ referral.patient.ward }} {{ referral.patient.room_bed }}
+    </div>
+  </div>
+  <span class="badge badge-neutral">{{ referral.get_status_display }}</span>
+</div>
+
+<div class="grid lg:grid-cols-3 gap-6 items-start">
+  <div class="lg:col-span-2 space-y-6">
+    <section class="card p-5">
+      <h2 class="section-title mb-3">Overview</h2>
+      <dl class="grid sm:grid-cols-2 gap-y-2.5 text-sm">
+        {% include "nrq/_kv.html" with k="Status" v=referral.get_status_display %}
+        {% include "nrq/_kv.html" with k="Assigned" v=referral.assigned_dietitian %}
+        {% include "nrq/_kv.html" with k="Created" v=referral.created_at|date:"M j, Y g:i A" %}
+        {% include "nrq/_kv.html" with k="Reassessment due" v=referral.reassessment_due %}
+      </dl>
+      {% if referral.screening %}
+      <a href="{% url 'screening_result' referral.screening.pk %}" class="btn btn-secondary btn-sm mt-4">View source screening (score {{ referral.screening.total_score }})</a>
+      {% endif %}
+    </section>
+
+    <section class="card overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+        <h2 class="section-title">Clinical notes</h2>
+        <span class="badge badge-neutral">{{ notes|length }}</span>
+      </div>
+      <div class="divide-y divide-slate-50">
+        {% for n in notes %}
+        <div class="px-5 py-3 text-sm"><div class="text-xs text-slate-400 mb-0.5">{{ n.created_at|date:"M j, g:i A" }} · {{ n.author }}</div><div class="text-slate-700">{{ n.body }}</div></div>
+        {% empty %}<div class="px-5 py-8 text-center text-sm text-slate-400">No notes yet.</div>{% endfor %}
+      </div>
+      {% if role_is_dietitian %}
+      <form method="post" action="{% url 'referral_add_note' referral.pk %}" class="p-4 border-t border-slate-100 flex gap-2">
+        {% csrf_token %}<div class="flex-1">{{ note_form.body }}</div>
+        <button class="btn btn-primary btn-sm self-start">Add note</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Action panel -->
+  <aside class="space-y-4">
+    {% if role_is_dietitian %}
+    <div class="card p-5">
+      <h2 class="section-title mb-3">Work this referral</h2>
+      <form method="post" action="{% url 'referral_update' referral.pk %}" class="space-y-3">
+        {% csrf_token %}
+        <div><label class="label">Status</label>{{ form.status }}</div>
+        <div><label class="label">Assign dietitian</label>{{ form.assigned_dietitian }}</div>
+        <div><label class="label">Reassessment due</label>{{ form.reassessment_due }}</div>
+        <button class="btn btn-primary w-full">Save changes</button>
+      </form>
+      {% if referral.is_open %}
+      <form method="post" action="{% url 'referral_close' referral.pk %}" class="mt-2">
+        {% csrf_token %}<button class="btn btn-secondary w-full">Close referral</button>
+      </form>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="card p-5 text-sm text-slate-500">
+      {% icon "shield" "w-5 h-5 text-slate-300 mb-2" %}
+      Only dietitians can update referral status and assignment.
+    </div>
+    {% endif %}
+
+    <div class="card p-5">
+      <h2 class="section-title mb-3">Linked tasks</h2>
+      <div class="space-y-2">
+        {% for t in tasks %}
+        <div class="flex items-center justify-between text-sm rounded-lg border border-slate-100 px-3 py-2">
+          <span class="text-slate-700">{{ t.get_task_type_display }}</span>
+          <span class="text-xs text-slate-400">due {{ t.due_date|date:"M j" }}</span>
+        </div>
+        {% empty %}<div class="text-sm text-slate-400">No linked tasks.</div>{% endfor %}
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

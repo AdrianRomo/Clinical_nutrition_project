@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load nrq_extras %}
+{% block title %}Referral Queue · Nutrition Risk Queue{% endblock %}
+{% block content %}
+
+<div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Referral queue</h1>
+    <p class="text-sm text-slate-500">Prioritized nutrition referrals — work the most urgent first.</p>
+  </div>
+  <form id="ward-filter" hx-get="{% url 'referral_queue' %}" hx-target="#queue" hx-swap="innerHTML" hx-include="[name=filter]">
+    <input type="hidden" name="filter" value="{{ active_filter }}">
+    <select name="ward" class="input py-1.5 text-sm w-auto" hx-trigger="change">
+      <option value="">All wards</option>
+      {% for w in wards %}<option value="{{ w }}" {% if active_ward == w %}selected{% endif %}>{{ w }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+
+<!-- Pill filters -->
+<div class="flex flex-wrap gap-2 mb-5">
+  {% for key, label in filters.items %}
+  <a href="?filter={{ key }}{% if active_ward %}&ward={{ active_ward }}{% endif %}"
+     class="pill {% if active_filter == key %}pill-on{% else %}pill-off{% endif %}">
+    {% if key == 'overdue' %}<span class="w-1.5 h-1.5 rounded-full {% if active_filter == key %}bg-white{% else %}bg-red-500{% endif %}"></span>{% endif %}
+    {{ label }}
+  </a>
+  {% endfor %}
+</div>
+
+<div id="queue" class="card overflow-hidden">
+  {% include "nrq/_referral_table.html" %}
+</div>
+{% endblock %}

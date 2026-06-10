@@ -1,0 +1,120 @@
+{% load nrq_extras %}
+<!DOCTYPE html>
+<html lang="en">
+<head>{% include "_head.html" %}</head>
+<body class="bg-slate-50">
+{% if user.is_authenticated %}
+<div class="min-h-screen flex" x-data="{ sidebar: false }">
+
+  <!-- Sidebar -->
+  <aside class="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col
+                transform transition-transform lg:translate-x-0 lg:static lg:inset-auto"
+         :class="sidebar ? 'translate-x-0' : '-translate-x-full'">
+    <div class="h-16 flex items-center gap-2.5 px-5 border-b border-slate-200">
+      <span class="grid place-items-center w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm">
+        {% icon "pulse" "w-5 h-5" %}
+      </span>
+      <div class="leading-tight">
+        <div class="font-bold text-slate-900">Nutrition Risk Queue</div>
+        <div class="text-[11px] text-slate-400 -mt-0.5">Clinical screening workflow</div>
+      </div>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+      {% nav_link 'dashboard' 'Dashboard' request icon_name='dashboard' %}
+      {% nav_link 'patient_list' 'Patients' request icon_name='patients' %}
+      {% nav_link 'screening_start' 'New Screening' request icon_name='screening' %}
+      {% nav_link 'referral_queue' 'Referral Queue' request icon_name='referral' badge=nav_open_referrals %}
+      {% nav_link 'reassessment_today' 'Reassessment Today' request icon_name='reassessment' badge=nav_reassess_today %}
+      {% nav_link 'task_list' 'Tasks' request icon_name='tasks' %}
+      <div class="pt-3 mt-3 border-t border-slate-100 space-y-1">
+        {% nav_link 'reports' 'Reports' request icon_name='reports' %}
+        {% nav_link 'pricing' 'Plans' request icon_name='export' %}
+        {% nav_link 'settings_page' 'Settings' request icon_name='settings' %}
+      </div>
+    </nav>
+
+    <div class="p-3 border-t border-slate-200">
+      <div class="flex items-center gap-3 rounded-xl px-3 py-2.5 bg-slate-50">
+        <span class="grid place-items-center w-9 h-9 rounded-full bg-brand-100 text-brand-700 font-bold text-sm">
+          {{ user.get_username|first|upper }}
+        </span>
+        <div class="min-w-0 flex-1">
+          <div class="text-sm font-semibold text-slate-800 truncate">{{ user.get_username }}</div>
+          <div class="text-[11px] text-slate-400 truncate">{{ user_roles|join:", "|default:"No role" }}</div>
+        </div>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="text-slate-400 hover:text-rose-600 transition" title="Log out">{% icon "logout" "w-5 h-5" %}</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <!-- backdrop (mobile) -->
+  <div x-show="sidebar" @click="sidebar=false" x-cloak
+       class="fixed inset-0 z-30 bg-slate-900/30 lg:hidden"></div>
+
+  <!-- Main column -->
+  <div class="flex-1 flex flex-col min-w-0 lg:ml-0">
+    <!-- Topbar -->
+    <header class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur border-b border-slate-200 flex items-center gap-3 px-4 lg:px-6">
+      <button @click="sidebar=true" class="lg:hidden text-slate-500 p-1.5 -ml-1">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+      </button>
+
+      <form method="get" action="{% url 'patient_list' %}" class="relative flex-1 max-w-md">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">{% icon "search" "w-4 h-4" %}</span>
+        <input name="q" placeholder="Search patient by name or MRN…"
+               class="input pl-9 bg-slate-50 border-transparent focus:bg-white">
+      </form>
+
+      <div class="flex-1"></div>
+
+      {% if DEMO_MODE %}
+      <span class="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1.5 text-xs font-semibold">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Demo mode
+      </span>
+      {% endif %}
+
+      <a href="{% url 'reassessment_today' %}" class="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100" title="Overdue &amp; due items">
+        {% icon "bell" "w-5 h-5" %}
+        {% if nav_overdue_total %}
+          <span class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold">{{ nav_overdue_total }}</span>
+        {% endif %}
+      </a>
+
+      <a href="{% url 'screening_start' %}" class="btn btn-primary btn-sm sm:btn">
+        {% icon "plus" "w-4 h-4" %}<span class="hidden sm:inline">New Screening</span>
+      </a>
+    </header>
+
+    <!-- Page -->
+    <main class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto">
+      {% if messages %}
+        <div class="space-y-2 mb-5">
+        {% for m in messages %}
+          <div class="flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm
+            {% if m.tags == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-800
+            {% elif m.tags == 'error' %}bg-rose-50 border-rose-200 text-rose-800
+            {% else %}bg-brand-50 border-brand-200 text-brand-800{% endif %}">
+            <span class="mt-0.5 shrink-0">{% if m.tags == 'success' %}{% icon "check" "w-4 h-4" %}{% else %}{% icon "warning" "w-4 h-4" %}{% endif %}</span>
+            <span>{{ m }}</span>
+          </div>
+        {% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="px-6 py-4 text-xs text-slate-400 border-t border-slate-200 bg-white flex items-center gap-2">
+      {% icon "shield" "w-4 h-4 text-slate-300" %}
+      <span>{{ DISCLAIMER }}</span>
+    </footer>
+  </div>
+</div>
+{% else %}
+  {% block anon %}{% endblock %}
+{% endif %}
+</body>
+</html>

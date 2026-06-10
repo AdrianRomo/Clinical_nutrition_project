@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% load nrq_extras %}
+{% block title %}Screen {{ patient.full_name }} · Nutrition Risk Queue{% endblock %}
+{% block head_extra %}
+<script>
+function screeningWizard(opts) {
+  return {
+    type: opts.type || 'nrs2002',
+    age: opts.age,
+    f: { bmi_low:'', weight_loss:'', reduced_intake:'', severely_ill:'',
+         nutritional_impairment:0, disease_severity:0,
+         height_cm:'', weight_kg:'', weight_loss_percent:0, acute:false },
+    setType(t){ this.type = t; },
+    get allNo(){ return ['bmi_low','weight_loss','reduced_intake','severely_ill'].every(k => this.f[k]==='no'); },
+    get prescreenAnswered(){ return ['bmi_low','weight_loss','reduced_intake','severely_ill'].every(k => this.f[k]!==''); },
+    get showFinal(){ return this.prescreenAnswered && !this.allNo; },
+    get bmi(){
+      const h = parseFloat(this.f.height_cm)/100, w = parseFloat(this.f.weight_kg);
+      if(!h || !w || h<=0 || w<=0) return null;
+      return Math.round((w/(h*h))*10)/10;
+    },
+    get mustBmiPts(){ const b=this.bmi; if(b===null) return 0; if(b>20) return 0; if(b>=18.5) return 1; return 2; },
+    get mustWlPts(){ const p=parseFloat(this.f.weight_loss_percent)||0; if(p<5) return 0; if(p<=10) return 1; return 2; },
+    get mustAcutePts(){ return this.f.acute ? 2 : 0; },
+    get agePts(){ return (this.age>=70) ? 1 : 0; },
+    get score(){
+      if(this.type==='must') return this.mustBmiPts+this.mustWlPts+this.mustAcutePts;
+      if(!this.prescreenAnswered) return null;
+      if(this.allNo) return 0;
+      return (parseInt(this.f.nutritional_impairment)||0)+(parseInt(this.f.disease_severity)||0)+this.agePts;
+    },
+    get risk(){
+      const s=this.score;
+      if(s===null) return null;
+      if(this.type==='must'){ if(s>=2) return 'high'; if(s===1) return 'medium'; return 'low'; }
+      return s>=3 ? 'high' : 'low';
+    },
+    get referral(){ return this.risk==='high'; },
+    get ready(){
+      if(this.type==='must') return this.f.height_cm && this.f.weight_kg;
+      return this.prescreenAnswered;
+    },
+    riskClass(r){ return {low:'badge-low',medium:'badge-medium',high:'badge-high'}[r] || 'badge-neutral'; },
+    riskText(r){ return r ? (r.charAt(0).toUpperCase()+r.slice(1)+' risk') : 'Awaiting input'; },
+  }
+}
+</script>
+{% endblock %}
+{% block content %}
+
+{% include "nrq/_wizard_steps.html" with step=3 %}
+
+<div x-data="screeningWizard({age: {{ patient.age }}, type: '{{ screening_type }}'})">
+  <div class="flex items-center justify-between mb-5">
+    <div class="flex items-center gap-3">
+      <span class="grid place-items-center w-11 h-11 rounded-full bg-brand-50 text-brand-700 font-bold">{{ patient.first_name|first }}{{ patient.last_name|first }}</span>
+      <div>
+        <h1 class="text-xl font-bold text-slate-900">{{ patient.full_name }}</h1>
+        <div class="text-xs text-slate-400">MRN {{ patient.mrn }} · {{ patient.ward|default:"—" }} {{ patient.room_bed }} · age {{ patient.age }}</div>
+      </div>
+    </div>
+    <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-ghost btn-sm">Cancel</a>
+  </div>
+
+  <form method="post" class="grid lg:grid-cols-3 gap-6 items-start">
+    {% csrf_token %}
+    <input type="hidden" name="screening_type" :value="type">
+
+    <div class="lg:col-span-2 space-y-5">
+      <!-- Type selector -->
+      <div class="card p-5">
+        <div class="label">Screening type</div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <button type="button" @click="setType('nrs2002')"
+            class="text-left rounded-xl border p-4 transition"
+            :class="type==='nrs2002' ? 'border-brand-500 ring-2 ring-brand-100 bg-brand-50/40' : 'border-slate-200 hover:border-slate-300'">
+            <div class="font-semibold text-slate-900">NRS-2002 style</div>
+            <div class="text-xs text-slate-500 mt-0.5">Pre-screen + nutritional & disease severity scoring.</div>
+          </button>
+          <button type="button" @click="setType('must')"
+            class="text-left rounded-xl border p-4 transition"
+            :class="type==='must' ? 'border-brand-500 ring-2 ring-brand-100 bg-brand-50/40' : 'border-slate-200 hover:border-slate-300'">
+            <div class="font-semibold text-slate-900">MUST style</div>
+            <div class="text-xs text-slate-500 mt-0.5">BMI + weight loss + acute disease effect.</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- NRS-2002 -->
+      <div x-show="type==='nrs2002'" class="space-y-5">
+        <div class="card p-5">
+          <div class="flex items-center gap-2 mb-1"><span class="badge badge-neutral">Step A</span><h2 class="section-title">Pre-screen</h2></div>
+          <p class="text-xs text-slate-400 mb-4">If all four answers are <strong>No</strong>, the patient is low risk and final scoring is skipped.</p>
+          <div class="space-y-3">
+            {% include "nrq/_yesno.html" with field="bmi_low" q="BMI below 20.5?" %}
+            {% include "nrq/_yesno.html" with field="weight_loss" q="Weight loss in the last 3 months?" %}
+            {% include "nrq/_yesno.html" with field="reduced_intake" q="Reduced dietary intake in the last week?" %}
+            {% include "nrq/_yesno.html" with field="severely_ill" q="Severely ill (e.g. ICU)?" %}
+          </div>
+        </div>
+
+        <div x-show="showFinal" x-transition class="card p-5">
+          <div class="flex items-center gap-2 mb-4"><span class="badge badge-neutral">Step B</span><h2 class="section-title">Final scoring</h2></div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="label">Nutritional impairment</label>
+              <select name="nutritional_impairment" x-model.number="f.nutritional_impairment" class="input">
+                <option value="0">0 — none</option><option value="1">1 — mild</option>
+                <option value="2">2 — moderate</option><option value="3">3 — severe</option>
+              </select>
+            </div>
+            <div>
+              <label class="label">Disease severity</label>
+              <select name="disease_severity" x-model.number="f.disease_severity" class="input">
+                <option value="0">0 — none</option><option value="1">1 — mild</option>
+                <option value="2">2 — moderate</option><option value="3">3 — severe</option>
+              </select>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 mt-3" x-show="age>=70">+1 point added automatically for age ≥ 70.</p>
+        </div>
+      </div>
+
+      <!-- MUST -->
+      <div x-show="type==='must'" class="card p-5 space-y-4">
+        <h2 class="section-title">Measurements</h2>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div><label class="label">Height (cm)</label>
+            <input type="number" step="0.1" name="height_cm" x-model.number="f.height_cm" class="input" placeholder="e.g. 170"></div>
+          <div><label class="label">Weight (kg)</label>
+            <input type="number" step="0.1" name="weight_kg" x-model.number="f.weight_kg" class="input" placeholder="e.g. 62"></div>
+        </div>
+        <div class="rounded-xl bg-slate-50 px-4 py-3 flex items-center justify-between">
+          <span class="text-sm text-slate-500">Calculated BMI</span>
+          <span class="text-lg font-bold text-slate-900" x-text="bmi===null ? '—' : bmi"></span>
+        </div>
+        <div><label class="label">Unintentional weight loss (%)</label>
+          <input type="number" step="0.1" name="weight_loss_percent" x-model.number="f.weight_loss_percent" class="input" placeholder="0"></div>
+        <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-3 cursor-pointer hover:bg-slate-50">
+          <input type="checkbox" name="acute_disease_effect" x-model="f.acute" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600">
+          <span class="text-sm text-slate-700">No nutritional intake (or likely none) for more than 5 days</span>
+        </label>
+      </div>
+
+      <div class="card p-5">
+        <label class="label">Notes <span class="text-slate-400 font-normal">(optional)</span></label>
+        <textarea name="notes" rows="2" class="input" placeholder="Context for the dietitian…"></textarea>
+      </div>
+    </div>
+
+    <!-- Live preview -->
+    <aside class="lg:sticky lg:top-20 space-y-4">
+      <div class="card p-5">
+        <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Live risk preview</div>
+        <div class="mt-3 flex items-center justify-between">
+          <span class="badge" :class="riskClass(risk)" x-text="riskText(risk)"></span>
+          <div class="text-right">
+            <div class="text-3xl font-extrabold text-slate-900" x-text="score===null ? '—' : score"></div>
+            <div class="text-[11px] text-slate-400">total score</div>
+          </div>
+        </div>
+        <div x-show="referral" x-transition class="mt-4 flex items-start gap-2 rounded-xl bg-rose-50 border border-rose-200 px-3 py-2.5 text-xs text-rose-700">
+          {% icon "referral" "w-4 h-4 mt-0.5 shrink-0" %}
+          <span>High risk — a dietitian referral will be created automatically on save.</span>
+        </div>
+        <p class="mt-4 text-xs text-slate-400">Preview mirrors the deterministic scoring. The saved result is calculated on the server.</p>
+      </div>
+      <button class="btn btn-primary w-full" :disabled="!ready" :class="!ready && 'opacity-50 cursor-not-allowed'">
+        {% icon "check" "w-4 h-4" %} Calculate Risk
+      </button>
+      <p class="text-[11px] text-slate-400 text-center px-2">{{ DISCLAIMER }}</p>
+    </aside>
+  </form>
+</div>
+{% endblock %}

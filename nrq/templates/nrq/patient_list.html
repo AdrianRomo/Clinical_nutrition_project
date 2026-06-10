@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load nrq_extras %}
+{% block title %}Patients · Nutrition Risk Queue{% endblock %}
+{% block content %}
+
+<div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Patients</h1>
+    <p class="text-sm text-slate-500">Your registry of admitted patients and their latest nutrition risk.</p>
+  </div>
+  {% if role_is_nurse %}<a href="{% url 'patient_create' %}" class="btn btn-primary btn-sm">{% icon "plus" "w-4 h-4" %} New patient</a>{% endif %}
+</div>
+
+<form method="get" class="relative max-w-md mb-5">
+  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">{% icon "search" "w-4 h-4" %}</span>
+  <input name="q" value="{{ q }}" placeholder="Search name or MRN…" class="input pl-9">
+</form>
+
+<div class="card overflow-hidden">
+  <div class="overflow-x-auto">
+  <table class="w-full min-w-[640px]">
+    <thead><tr class="border-b border-slate-100 bg-slate-50/50">
+      <th class="th">Patient</th><th class="th">MRN</th><th class="th">Ward / room</th>
+      <th class="th">Latest risk</th><th class="th">Status</th><th class="th text-right"></th>
+    </tr></thead>
+    <tbody class="divide-y divide-slate-50">
+      {% for p in patients %}
+      <tr class="hover:bg-slate-50/70 transition">
+        <td class="td">
+          <a href="{% url 'patient_detail' p.pk %}" class="flex items-center gap-3 group">
+            <span class="grid place-items-center w-9 h-9 rounded-full bg-slate-100 text-slate-500 font-semibold text-xs">{{ p.first_name|first }}{{ p.last_name|first }}</span>
+            <span class="font-medium text-slate-900 group-hover:text-brand-700">{{ p.full_name }}</span>
+          </a>
+        </td>
+        <td class="td text-slate-500">{{ p.mrn }}</td>
+        <td class="td text-slate-500">{{ p.ward|default:"—" }} {{ p.room_bed }}</td>
+        <td class="td">{% with s=p.latest_screening %}{% if s %}{% risk_badge s.risk_category %}{% else %}<span class="badge badge-neutral">Not screened</span>{% endif %}{% endwith %}</td>
+        <td class="td">{% if p.is_active %}<span class="inline-flex items-center gap-1.5 text-emerald-600 text-xs font-medium"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Active</span>{% else %}<span class="text-xs text-slate-400">Inactive</span>{% endif %}</td>
+        <td class="td text-right"><a href="{% url 'patient_detail' p.pk %}" class="text-slate-300 hover:text-brand-600 inline-block">{% icon "arrow-right" "w-4 h-4" %}</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="px-5 py-16 text-center">
+        <div class="grid place-items-center w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto mb-3">{% icon "patients" "w-6 h-6" %}</div>
+        <div class="font-medium text-slate-700">No patients found.</div>
+        {% if role_is_nurse %}<a href="{% url 'patient_create' %}" class="btn btn-secondary btn-sm mt-3">Register a patient</a>{% endif %}
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load nrq_extras %}
+{% block title %}Reassessment Today · Nutrition Risk Queue{% endblock %}
+{% block content %}
+
+<div class="mb-5">
+  <h1 class="text-2xl font-bold text-slate-900">Reassessment today</h1>
+  <p class="text-sm text-slate-500">Reassessments help prevent high-risk patients from falling through the cracks.</p>
+</div>
+
+{% include "nrq/_reassess_section.html" with rows=overdue title="Overdue" tone="red" empty="Nothing overdue — great work." note="was due" %}
+{% include "nrq/_reassess_section.html" with rows=due_today title="Due today" tone="amber" empty="Nothing due today." note="due" %}
+{% include "nrq/_reassess_section.html" with rows=upcoming title="Upcoming (next 72 hours)" tone="brand" empty="Nothing scheduled in the next 3 days." note="due" %}
+
+{% if high_priority_tasks %}
+<section class="card overflow-hidden">
+  <div class="px-5 py-4 border-b border-slate-100"><h2 class="section-title">Open high-priority nutrition tasks</h2></div>
+  <div class="divide-y divide-slate-50">
+    {% for t in high_priority_tasks %}
+    <div class="flex items-center justify-between px-5 py-3 hover:bg-slate-50/70">
+      <div class="flex items-center gap-3">
+        <span class="badge badge-high capitalize">{{ t.get_priority_display }}</span>
+        <a href="{% url 'patient_detail' t.patient.pk %}" class="font-medium text-slate-800 hover:text-brand-700">{{ t.patient.full_name }}</a>
+        <span class="text-xs text-slate-400">{{ t.get_task_type_display }}</span>
+      </div>
+      <span class="text-xs text-slate-400">due {{ t.due_date|date:"M j" }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

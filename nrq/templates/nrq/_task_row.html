@@ -1,0 +1,28 @@
+{% load nrq_extras %}
+<tr id="task-row-{{ task.pk }}" class="hover:bg-slate-50/70 transition">
+  <td class="td">
+    <a href="{% url 'patient_detail' task.patient.pk %}" class="font-medium text-slate-900 hover:text-brand-700">{{ task.patient.full_name }}</a>
+    <div class="text-xs text-slate-400">{{ task.patient.mrn }}</div>
+  </td>
+  <td class="td text-slate-600">{{ task.get_task_type_display }}</td>
+  <td class="td">
+    <span class="badge {% if task.priority == 'urgent' or task.priority == 'high' %}badge-high{% elif task.priority == 'normal' %}badge-neutral{% else %}badge-low{% endif %}">{{ task.get_priority_display }}</span>
+  </td>
+  <td class="td">
+    {% if task.status == 'open' and today and task.due_date < today %}
+      <span class="text-red-600 font-medium">{{ task.due_date|date:"M j" }}</span><span class="badge badge-overdue ml-1">Overdue</span>
+    {% else %}
+      <span class="text-slate-500">{{ task.due_date|date:"M j" }}</span>
+    {% endif %}
+  </td>
+  <td class="td text-slate-500">{{ task.assigned_to.get_username|default:"—" }}</td>
+  <td class="td"><span class="badge badge-neutral">{{ task.get_status_display }}</span></td>
+  <td class="td text-right">
+    {% if task.status == 'open' %}
+      <button hx-post="{% url 'task_done' task.pk %}"
+              hx-target="#task-row-{{ task.pk }}" hx-swap="outerHTML"
+              hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+              class="btn btn-success btn-sm">{% icon "check" "w-3.5 h-3.5" %} Complete</button>
+    {% else %}<span class="text-xs text-slate-300">—</span>{% endif %}
+  </td>
+</tr>

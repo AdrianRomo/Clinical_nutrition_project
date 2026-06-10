@@ -1,0 +1,22 @@
+{% load nrq_extras %}
+{% with accent=accent|default:"brand" %}
+<div class="stat-card">
+  <div class="flex items-start justify-between">
+    <span class="grid place-items-center w-10 h-10 rounded-xl
+      {% if accent == 'rose' %}bg-rose-50 text-rose-600
+      {% elif accent == 'amber' %}bg-amber-50 text-amber-600
+      {% elif accent == 'red' %}bg-red-50 text-red-600
+      {% elif accent == 'emerald' %}bg-emerald-50 text-emerald-600
+      {% else %}bg-brand-50 text-brand-600{% endif %}">{% icon icon "w-5 h-5" %}</span>
+    {% if href %}<a href="{{ href }}" class="text-slate-300 hover:text-slate-500">{% icon "arrow-right" "w-4 h-4" %}</a>{% endif %}
+  </div>
+  <div>
+    <div class="text-3xl font-extrabold tracking-tight
+      {% if accent == 'rose' or accent == 'red' %}text-rose-600
+      {% elif accent == 'amber' %}text-amber-600
+      {% else %}text-slate-900{% endif %}">{{ value }}</div>
+    <div class="text-sm font-medium text-slate-500 mt-0.5">{{ label }}</div>
+    {% if help %}<div class="text-xs text-slate-400 mt-1">{{ help }}</div>{% endif %}
+  </div>
+</div>
+{% endwith %}

@@ -1,0 +1,25 @@
+{% load nrq_extras %}
+<div class="overflow-x-auto">
+<table class="w-full min-w-[820px]">
+  <thead><tr class="border-b border-slate-100 bg-slate-50/50">
+    <th class="th">Patient</th><th class="th">Ward / room</th><th class="th">Risk</th>
+    <th class="th">Score</th><th class="th">Type</th><th class="th">Age</th>
+    <th class="th">Status</th><th class="th">Assigned</th><th class="th text-right">Actions</th>
+  </tr></thead>
+  <tbody class="divide-y divide-slate-50">
+    {% for referral in referrals %}
+      {% include "nrq/_referral_row.html" %}
+    {% empty %}
+    <tr><td colspan="9" class="px-5 py-16 text-center">
+      <div class="grid place-items-center w-12 h-12 rounded-full bg-emerald-50 text-emerald-500 mx-auto mb-3">{% icon "check" "w-6 h-6" %}</div>
+      <div class="font-medium text-slate-700">
+        {% if active_filter == 'overdue' %}No overdue referrals. Your nutrition workflow is up to date.
+        {% elif active_filter == 'mine' %}You have no referrals assigned right now.
+        {% else %}No referrals match this filter.{% endif %}
+      </div>
+      <div class="text-sm text-slate-400 mt-1">High-risk screenings create referrals here automatically.</div>
+    </td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>

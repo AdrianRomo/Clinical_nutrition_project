@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load nrq_extras %}
+{% block title %}Demo scenario · Nutrition Risk Queue{% endblock %}
+{% block content %}
+
+<div class="max-w-3xl">
+  <div class="flex items-center gap-2 mb-2">
+    <span class="badge badge-medium">Guided demo</span>
+    <span class="text-xs text-slate-400">~5 minutes</span>
+  </div>
+  <h1 class="text-2xl font-bold text-slate-900">Run the full workflow</h1>
+  <p class="text-sm text-slate-500 mt-1">Follow Maria Gonzalez from bedside screening to an automatic dietitian referral.</p>
+
+  <!-- Patient card -->
+  <div class="card p-5 mt-5 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <span class="grid place-items-center w-12 h-12 rounded-2xl bg-brand-50 text-brand-700 font-bold">MG</span>
+      <div>
+        <div class="font-semibold text-slate-900">{{ maria.full_name }}</div>
+        <div class="text-xs text-slate-400">{{ maria.mrn }} · {{ maria.ward }} {{ maria.room_bed }} · age {{ maria.age }}</div>
+        <div class="text-xs text-slate-500 mt-1">Recent unintentional weight loss · reduced oral intake</div>
+      </div>
+    </div>
+    {% if latest %}{% risk_badge latest.risk_category %}{% else %}<span class="badge badge-neutral">Not screened</span>{% endif %}
+  </div>
+
+  <!-- Steps -->
+  {% url 'patient_detail' maria.pk as patient_url %}
+  {% url 'new_screening' maria.pk as screen_url %}
+  {% url 'referral_queue' as queue_url %}
+  <ol class="mt-6 space-y-3">
+    {% include "nrq/_demo_step.html" with n=1 t="Open the patient" d="Review Maria's summary and current nutrition status." done=1 href=patient_url cta="Open patient" %}
+    {% include "nrq/_demo_step.html" with n=2 t="Complete a screening" d="Use NRS-2002: answer Yes to weight loss & reduced intake, set scores to moderate." done=latest cta="Screen Maria" href=screen_url %}
+    {% include "nrq/_demo_step.html" with n=3 t="See the high-risk score" d="The result page shows the risk badge, score breakdown, and recommended action." done=latest %}
+    {% include "nrq/_demo_step.html" with n=4 t="Referral created automatically" d="A high-risk result routes Maria to the dietitian queue — no extra steps." done=latest %}
+    {% include "nrq/_demo_step.html" with n=5 t="Work the referral queue" d="Switch to the dietitian view, filter by high risk, and assign the referral." cta="Open queue" href=queue_url %}
+    {% include "nrq/_demo_step.html" with n=6 t="Export the result" d="Generate a clinical PDF or JSON for the EHR." %}
+  </ol>
+
+  <div class="card p-5 mt-6 bg-slate-50/60">
+    <div class="flex items-start gap-3">
+      <span class="text-brand-600 mt-0.5">{% icon "pulse" "w-5 h-5" %}</span>
+      <div class="text-sm text-slate-600">
+        <span class="font-semibold text-slate-800">Tip:</span> use the one-click role buttons on the
+        <a href="{% url 'login' %}" class="text-brand-600 hover:underline">sign-in page</a> to jump between Nurse, Dietitian, and Manager views during the demo.
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-6">
+    <a href="{% url 'new_screening' maria.pk %}" class="btn btn-primary">{% icon "screening" "w-4 h-4" %} Start with Maria</a>
+  </div>
+</div>
+{% endblock %}

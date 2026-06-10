@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load nrq_extras %}
+{% block anon %}
+<div class="min-h-screen grid lg:grid-cols-2">
+
+  <!-- Brand panel -->
+  <div class="relative hidden lg:flex flex-col justify-between p-12 text-white overflow-hidden bg-gradient-to-br from-brand-600 to-brand-800">
+    <a href="{% url 'landing' %}" class="flex items-center gap-2.5">
+      <span class="grid place-items-center w-9 h-9 rounded-xl bg-white/15">{% icon "pulse" "w-5 h-5" %}</span>
+      <span class="font-bold">Nutrition Risk Queue</span>
+    </a>
+    <div>
+      <h1 class="text-3xl font-bold leading-tight">Catch nutrition risk before it becomes a complication.</h1>
+      <p class="mt-4 text-brand-100 max-w-md">Screening, automatic dietitian referrals, and reassessment tracking — in one calm, clinical workflow.</p>
+      <ul class="mt-6 space-y-2 text-sm text-brand-50">
+        <li class="flex items-center gap-2">{% icon "check" "w-5 h-5" %} Deterministic scoring — no AI guesswork</li>
+        <li class="flex items-center gap-2">{% icon "check" "w-5 h-5" %} Role-based access for nurses & dietitians</li>
+        <li class="flex items-center gap-2">{% icon "check" "w-5 h-5" %} PDF / EHR-ready export</li>
+      </ul>
+    </div>
+    <p class="text-xs text-brand-200">Decision support only. Not a certified medical device.</p>
+  </div>
+
+  <!-- Form panel -->
+  <div class="flex items-center justify-center p-6 bg-slate-50">
+    <div class="w-full max-w-sm">
+      <div class="lg:hidden flex items-center gap-2.5 mb-6">
+        <span class="grid place-items-center w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white">{% icon "pulse" "w-5 h-5" %}</span>
+        <span class="font-bold text-slate-900">Nutrition Risk Queue</span>
+      </div>
+
+      <h2 class="text-2xl font-bold text-slate-900">Welcome back</h2>
+      <p class="text-sm text-slate-500 mt-1">Sign in to your clinical workspace.</p>
+
+      {% if form.errors %}
+        <div class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          Invalid username or password.
+        </div>
+      {% endif %}
+
+      <form method="post" class="mt-6 space-y-4">
+        {% csrf_token %}
+        <div>
+          <label class="label">Username</label>
+          {{ form.username }}
+        </div>
+        <div>
+          <label class="label">Password</label>
+          {{ form.password }}
+        </div>
+        <button class="btn btn-primary w-full">Sign in</button>
+      </form>
+
+      {% if DEMO_MODE %}
+      <div class="mt-6">
+        <div class="flex items-center gap-3 text-xs text-slate-400">
+          <div class="flex-1 h-px bg-slate-200"></div>
+          <span class="font-semibold uppercase tracking-wide">One-click demo</span>
+          <div class="flex-1 h-px bg-slate-200"></div>
+        </div>
+        <div class="mt-4 grid grid-cols-3 gap-2">
+          <a href="{% url 'demo_login' 'nurse' %}" class="btn btn-secondary btn-sm flex-col py-3 gap-1">{% icon "patients" "w-5 h-5 text-brand-600" %}<span>Nurse</span></a>
+          <a href="{% url 'demo_login' 'dietitian' %}" class="btn btn-secondary btn-sm flex-col py-3 gap-1">{% icon "tasks" "w-5 h-5 text-emerald-600" %}<span>Dietitian</span></a>
+          <a href="{% url 'demo_login' 'admin' %}" class="btn btn-secondary btn-sm flex-col py-3 gap-1">{% icon "reports" "w-5 h-5 text-amber-600" %}<span>Manager</span></a>
+        </div>
+        <p class="mt-3 text-center text-xs text-slate-400">
+          Demo accounts · password <code class="text-slate-500">demo12345</code>
+        </p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('form input[type=text], form input[type=password], form input:not([type])').forEach(function(el){
+    el.classList.add('input');
+  });
+</script>
+{% endblock %}

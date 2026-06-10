@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load nrq_extras %}
+{% block title %}Dashboard · Nutrition Risk Queue{% endblock %}
+{% block content %}
+
+<div class="flex flex-wrap items-end justify-between gap-3 mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Dashboard</h1>
+    <p class="text-sm text-slate-500">Nutrition risk across your units, at a glance.</p>
+  </div>
+  <a href="{% url 'demo_scenario' %}" class="btn btn-secondary btn-sm">{% icon "pulse" "w-4 h-4 text-brand-600" %} Run demo scenario</a>
+</div>
+
+<!-- Insight banner -->
+{% if stats.high_risk_patients %}
+<div class="mb-6 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-white px-5 py-4">
+  <span class="grid place-items-center w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 shrink-0">{% icon "shield" "w-5 h-5" %}</span>
+  <div>
+    <div class="font-semibold text-emerald-900">{{ stats.high_risk_patients }} patient{{ stats.high_risk_patients|pluralize }} identified before nutrition risk became severe.</div>
+    <div class="text-sm text-emerald-700">Each high-risk screening was automatically routed to a dietitian for follow-up.</div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Stat cards -->
+<div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-7">
+  {% include "nrq/_stat_card.html" with label="Screened today" value=stats.screened_today icon="screening" accent="brand" help="New screenings logged" %}
+  {% include "nrq/_stat_card.html" with label="High-risk patients" value=stats.high_risk_patients icon="warning" accent="rose" help="Across all units" %}
+  {% url 'referral_queue' as ref_url %}
+  {% include "nrq/_stat_card.html" with label="Open referrals" value=stats.open_referrals icon="referral" accent="brand" href=ref_url help="Awaiting dietitian" %}
+  {% include "nrq/_stat_card.html" with label="Reassessments due today" value=stats.reassess_today icon="reassessment" accent="amber" help="Follow-ups scheduled" %}
+  {% include "nrq/_stat_card.html" with label="Overdue items" value=stats.overdue_reassess icon="clock" accent="red" help="Need attention now" %}
+</div>
+
+<div class="grid lg:grid-cols-3 gap-6">
+  <!-- High priority patients -->
+  <section class="card lg:col-span-2 overflow-hidden">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+      <h2 class="section-title">High-priority patients</h2>
+      <a href="{% url 'referral_queue' %}?filter=high" class="text-xs font-semibold text-brand-600 hover:text-brand-700">View all</a>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead><tr class="border-b border-slate-100">
+          <th class="th">Patient</th><th class="th">Ward</th><th class="th">Risk</th>
+          <th class="th">Score</th><th class="th">Action needed</th>
+        </tr></thead>
+        <tbody class="divide-y divide-slate-50">
+          {% for s in high_priority %}
+          <tr class="hover:bg-slate-50/70">
+            <td class="td">
+              <a href="{% url 'patient_detail' s.patient.pk %}" class="font-medium text-slate-900 hover:text-brand-700">{{ s.patient.full_name }}</a>
+              <div class="text-xs text-slate-400">{{ s.patient.mrn }}</div>
+            </td>
+            <td class="td text-slate-500">{{ s.patient.ward|default:"—" }}</td>
+            <td class="td">{% risk_badge s.risk_category %}</td>
+            <td class="td font-semibold">{{ s.total_score }}</td>
+            <td class="td">
+              {% if s.referral_created %}<span class="inline-flex items-center gap-1.5 text-rose-600 text-xs font-medium">{% icon "referral" "w-4 h-4" %} Dietitian review</span>
+              {% else %}<span class="text-xs text-slate-400">Monitor</span>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="px-5 py-12 text-center">
+            <div class="grid place-items-center w-12 h-12 rounded-full bg-emerald-50 text-emerald-500 mx-auto mb-3">{% icon "check" "w-6 h-6" %}</div>
+            <div class="font-medium text-slate-700">No high-risk patients right now.</div>
+            <div class="text-sm text-slate-400">New high-risk screenings will appear here.</div>
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Referral snapshot -->
+  <section class="card p-5">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="section-title">Referral queue snapshot</h2>
+      <a href="{% url 'referral_queue' %}" class="text-xs font-semibold text-brand-600 hover:text-brand-700">Open</a>
+    </div>
+    <div class="space-y-2.5">
+      {% include "nrq/_snapshot_row.html" with label="New" value=snapshot.new color="brand" filter="new" %}
+      {% include "nrq/_snapshot_row.html" with label="In review" value=snapshot.in_review color="amber" filter="open" %}
+      {% include "nrq/_snapshot_row.html" with label="Intervention started" value=snapshot.intervention color="emerald" filter="open" %}
+      {% include "nrq/_snapshot_row.html" with label="Overdue" value=snapshot.overdue color="red" filter="overdue" %}
+    </div>
+  </section>
+</div>
+
+<!-- Reassessment today -->
+<section class="card mt-6 overflow-hidden">
+  <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+    <div>
+      <h2 class="section-title">Reassessment today</h2>
+      <p class="text-xs text-slate-400">Reassessments keep high-risk patients from falling through the cracks.</p>
+    </div>
+    <a href="{% url 'reassessment_today' %}" class="text-xs font-semibold text-brand-600 hover:text-brand-700">View worklist</a>
+  </div>
+  <div class="divide-y divide-slate-50">
+    {% for s in reassess.due_today %}
+      <div class="flex items-center justify-between px-5 py-3 hover:bg-slate-50/70">
+        <div class="flex items-center gap-3">
+          {% risk_badge s.risk_category %}
+          <a href="{% url 'patient_detail' s.patient.pk %}" class="font-medium text-slate-800 hover:text-brand-700">{{ s.patient.full_name }}</a>
+          <span class="text-xs text-slate-400">{{ s.patient.ward }} · last screened {{ s.created_at|date:"M j" }}</span>
+        </div>
+        <a href="{% url 'new_screening' s.patient.pk %}" class="btn btn-secondary btn-sm">Reassess now</a>
+      </div>
+    {% empty %}
+      <div class="px-5 py-10 text-center text-sm text-slate-400">Nothing due today — your nutrition workflow is up to date.</div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

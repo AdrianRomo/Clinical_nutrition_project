@@ -1,0 +1,18 @@
+{% load nrq_extras %}
+<div class="card p-7 relative {% if featured %}ring-2 ring-brand-500 shadow-soft{% endif %}">
+  {% if featured %}<span class="absolute -top-3 left-1/2 -translate-x-1/2 badge bg-brand-600 text-white border-brand-600">Most popular</span>{% endif %}
+  <div class="text-sm font-semibold text-slate-500">{{ name }}</div>
+  <div class="mt-2 flex items-end gap-1">
+    <span class="text-4xl font-extrabold text-slate-900">{{ price }}</span>
+    {% if price != "Custom" %}<span class="text-sm text-slate-400 mb-1">/ month</span>{% endif %}
+  </div>
+  <p class="mt-1 text-sm text-slate-500">{{ tagline }}</p>
+  <ul class="mt-5 space-y-2.5 text-sm">
+    {% for feature in features|split %}
+    <li class="flex items-start gap-2.5 text-slate-600">
+      <span class="text-emerald-500 mt-0.5 shrink-0">{% icon "check" "w-4 h-4" %}</span>{{ feature }}
+    </li>
+    {% endfor %}
+  </ul>
+  <a href="{% url 'demo_login' 'admin' %}" class="btn {% if featured %}btn-primary{% else %}btn-secondary{% endif %} w-full mt-6">Try this plan</a>
+</div>

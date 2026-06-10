@@ -1,0 +1,39 @@
+{% load nrq_extras %}
+<!DOCTYPE html>
+<html lang="en">
+<head>{% include "_head.html" %}</head>
+<body class="bg-slate-50 text-slate-700">
+<header class="sticky top-0 z-30 bg-white/85 backdrop-blur border-b border-slate-100">
+  <div class="max-w-6xl mx-auto px-5 h-16 flex items-center gap-3">
+    <a href="{% url 'landing' %}" class="flex items-center gap-2.5">
+      <span class="grid place-items-center w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white">{% icon "pulse" "w-5 h-5" %}</span>
+      <span class="font-bold text-slate-900">Nutrition Risk Queue</span>
+    </a>
+    <div class="flex-1"></div>
+    {% if user.is_authenticated %}<a href="{% url 'dashboard' %}" class="btn btn-secondary btn-sm">Back to app</a>
+    {% else %}<a href="{% url 'login' %}" class="btn btn-ghost btn-sm">Sign in</a>
+    <a href="{% url 'demo_login' 'nurse' %}" class="btn btn-primary btn-sm">View demo</a>{% endif %}
+  </div>
+</header>
+
+<section class="max-w-6xl mx-auto px-5 py-16">
+  <div class="text-center max-w-2xl mx-auto">
+    <span class="badge badge-neutral">Demo pricing — for pitch purposes only</span>
+    <h1 class="mt-4 text-4xl font-extrabold text-slate-900">Plans that scale from clinic to hospital</h1>
+    <p class="mt-3 text-slate-600">Start with a single unit and grow into multi-ward, role-based workflows. No billing is implemented in this demo.</p>
+  </div>
+
+  <div class="mt-12 grid lg:grid-cols-3 gap-6 items-start">
+    {% include "nrq/_pricing_tier.html" with name="Starter Clinic" price="$" tagline="For a single clinic or small unit" features="Up to 500 patients / month|Screening workflow (NRS-2002 / MUST)|Dietitian referral queue|PDF & JSON export|Email support" %}
+    {% include "nrq/_pricing_tier.html" with name="Hospital Team" price="$$" tagline="For multi-ward hospital departments" featured=1 features="Everything in Starter|Multi-ward dashboard|Role-based access control|Reassessment workflows & reminders|Reports & analytics|Priority support" %}
+    {% include "nrq/_pricing_tier.html" with name="Enterprise" price="Custom" tagline="For health systems & networks" features="Everything in Hospital Team|EHR / HL7 / FHIR integration|Custom scoring policy|SSO & SCIM provisioning|Advanced analytics & audit log|Dedicated success manager" %}
+  </div>
+
+  <div class="mt-12 card p-6 text-center">
+    <h3 class="font-semibold text-slate-900">Not sure where to start?</h3>
+    <p class="text-sm text-slate-500 mt-1">Walk through the full workflow with seeded demo data in under 5 minutes.</p>
+    <a href="{% url 'demo_login' 'nurse' %}" class="btn btn-primary mt-4">Launch interactive demo {% icon "arrow-right" "w-4 h-4" %}</a>
+  </div>
+</section>
+</body>
+</html>

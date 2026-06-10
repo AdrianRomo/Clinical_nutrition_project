@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% load nrq_extras %}
+{% block title %}{{ patient.full_name }} · Nutrition Risk Queue{% endblock %}
+{% block content %}
+{% with latest=patient.latest_screening %}
+
+<!-- Header -->
+<div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+  <div class="flex items-center gap-4">
+    <span class="grid place-items-center w-14 h-14 rounded-2xl bg-brand-50 text-brand-700 font-bold text-lg">{{ patient.first_name|first }}{{ patient.last_name|first }}</span>
+    <div>
+      <div class="flex items-center gap-2.5">
+        <h1 class="text-2xl font-bold text-slate-900">{{ patient.full_name }}</h1>
+        {% if latest %}{% risk_badge latest.risk_category %}{% else %}<span class="badge badge-neutral">Not screened</span>{% endif %}
+      </div>
+      <div class="text-sm text-slate-500">MRN {{ patient.mrn }} · {{ patient.get_sex_display }} · age {{ patient.age }}</div>
+    </div>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    {% if role_is_nurse %}<a href="{% url 'new_screening' patient.pk %}" class="btn btn-primary btn-sm">{% icon "screening" "w-4 h-4" %} New screening</a>{% endif %}
+    <a href="{% url 'task_create' %}" class="btn btn-secondary btn-sm">{% icon "tasks" "w-4 h-4" %} Create task</a>
+    {% if latest %}<a href="{% url 'screening_pdf' latest.pk %}" class="btn btn-secondary btn-sm">{% icon "export" "w-4 h-4" %} Export summary</a>{% endif %}
+    {% if role_is_nurse %}<a href="{% url 'patient_edit' patient.pk %}" class="btn btn-ghost btn-sm">Edit</a>{% endif %}
+  </div>
+</div>
+
+<!-- Alerts -->
+{% for level, msg in alerts %}
+<div class="mb-2 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm
+  {% if level == 'high' %}bg-rose-50 border-rose-200 text-rose-800
+  {% elif level == 'warning' %}bg-amber-50 border-amber-200 text-amber-800
+  {% else %}bg-brand-50 border-brand-200 text-brand-800{% endif %}">
+  <span class="mt-0.5 shrink-0">{% icon "warning" "w-4 h-4" %}</span><span>{{ msg }}</span>
+</div>
+{% endfor %}
+
+<div class="grid lg:grid-cols-3 gap-6 mt-4">
+  <!-- Left: details + current action -->
+  <div class="space-y-6">
+    <section class="card p-5">
+      <h2 class="section-title mb-3">Patient summary</h2>
+      <dl class="space-y-2.5 text-sm">
+        {% include "nrq/_kv.html" with k="Ward / unit" v=patient.ward %}
+        {% include "nrq/_kv.html" with k="Room / bed" v=patient.room_bed %}
+        {% include "nrq/_kv.html" with k="Admission" v=patient.admission_date %}
+        {% include "nrq/_kv.html" with k="Attending" v=patient.attending_clinician %}
+        {% include "nrq/_kv.html" with k="Diagnosis" v=patient.primary_diagnosis %}
+      </dl>
+    </section>
+
+    <section class="card p-5">
+      <h2 class="section-title mb-3">Current action</h2>
+      {% if patient.referrals.exists and latest.referral_created %}
+        <div class="flex items-start gap-3 rounded-xl bg-rose-50 border border-rose-200 p-3">
+          <span class="text-rose-600 mt-0.5">{% icon "referral" "w-5 h-5" %}</span>
+          <div class="text-sm"><div class="font-semibold text-rose-800">Dietitian referral pending</div>
+          <div class="text-rose-600">High-risk patient routed to the dietitian queue.</div></div>
+        </div>
+      {% elif latest and latest.reassessment_due and latest.reassessment_due <= today %}
+        <div class="flex items-start gap-3 rounded-xl bg-amber-50 border border-amber-200 p-3">
+          <span class="text-amber-600 mt-0.5">{% icon "reassessment" "w-5 h-5" %}</span>
+          <div class="text-sm"><div class="font-semibold text-amber-800">Nutrition reassessment due</div></div>
+        </div>
+      {% else %}
+        <div class="flex items-start gap-3 rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+          <span class="text-emerald-600 mt-0.5">{% icon "check" "w-5 h-5" %}</span>
+          <div class="text-sm font-semibold text-emerald-800">No active nutrition alerts</div>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Right: timeline + referrals + tasks + notes -->
+  <div class="lg:col-span-2 space-y-6">
+    <section class="card overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100"><h2 class="section-title">Screening history</h2></div>
+      <ol class="divide-y divide-slate-50">
+        {% for s in screenings %}
+        <li class="flex items-center justify-between px-5 py-3 hover:bg-slate-50/70">
+          <div class="flex items-center gap-3">
+            {% risk_badge s.risk_category %}
+            <div>
+              <div class="text-sm font-medium text-slate-800">{{ s.get_screening_type_display }} · score {{ s.total_score }}</div>
+              <div class="text-xs text-slate-400">{{ s.created_at|date:"M j, Y g:i A" }} · {{ s.screener|default:"—" }}</div>
+            </div>
+          </div>
+          <a href="{% url 'screening_result' s.pk %}" class="btn btn-ghost btn-sm">View</a>
+        </li>
+        {% empty %}
+        <li class="px-5 py-10 text-center">
+          <div class="text-sm text-slate-400 mb-3">No screenings yet for this patient.</div>
+          {% if role_is_nurse %}<a href="{% url 'new_screening' patient.pk %}" class="btn btn-primary btn-sm">Start first screening</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <div class="grid sm:grid-cols-2 gap-6">
+      <section class="card overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100"><h2 class="section-title">Referrals</h2></div>
+        <div class="divide-y divide-slate-50">
+          {% for r in referrals %}
+          <a href="{% url 'referral_detail' r.pk %}" class="flex items-center justify-between px-5 py-3 hover:bg-slate-50/70">
+            <span class="text-sm text-slate-700">{{ r.get_status_display }}</span>{% risk_badge r.risk_category %}
+          </a>
+          {% empty %}<div class="px-5 py-8 text-center text-sm text-slate-400">No referrals.</div>{% endfor %}
+        </div>
+      </section>
+      <section class="card overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100"><h2 class="section-title">Open tasks</h2></div>
+        <div class="divide-y divide-slate-50">
+          {% for t in tasks %}
+          <div class="px-5 py-3 text-sm">
+            <div class="text-slate-700">{{ t.get_task_type_display }}</div>
+            <div class="text-xs text-slate-400">due {{ t.due_date|date:"M j" }} · {{ t.get_priority_display }}</div>
+          </div>
+          {% empty %}<div class="px-5 py-8 text-center text-sm text-slate-400">No open tasks.</div>{% endfor %}
+        </div>
+      </section>
+    </div>
+
+    {% if notes %}
+    <section class="card overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100"><h2 class="section-title">Notes</h2></div>
+      <div class="divide-y divide-slate-50">
+        {% for n in notes %}
+        <div class="px-5 py-3 text-sm"><div class="text-xs text-slate-400 mb-0.5">{{ n.created_at|date:"M j, g:i A" }} · {{ n.author }}</div><div class="text-slate-700">{{ n.body }}</div></div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

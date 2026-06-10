@@ -1,0 +1,14 @@
+{% if screening_type == 'must' %}
+  <p class="text-sm text-slate-500">MUST-style: BMI is calculated automatically from height &amp; weight.</p>
+{% else %}
+  <p class="text-sm text-slate-500">NRS-2002-style: if all four pre-screen answers are "No", the
+    final scores below are ignored and the patient is classed low risk.</p>
+{% endif %}
+{% for field in form %}
+  <div>
+    <label class="block text-sm font-medium text-slate-700">{{ field.label }}</label>
+    {{ field }}
+    {% if field.help_text %}<p class="text-xs text-slate-400">{{ field.help_text }}</p>{% endif %}
+    {% if field.errors %}<div class="text-xs text-red-600 mt-1">{{ field.errors|striptags }}</div>{% endif %}
+  </div>
+{% endfor %}

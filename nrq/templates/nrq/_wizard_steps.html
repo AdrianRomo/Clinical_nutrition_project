@@ -1,0 +1,19 @@
+{% load nrq_extras %}
+<ol class="flex flex-wrap items-center gap-2 mb-6 text-xs font-medium">
+  {% with labels="Select patient,Screening type,Complete screening,Review & action" %}
+  {% for lbl in labels|split:"," %}
+    {% with idx=forloop.counter %}
+    <li class="flex items-center gap-2">
+      <span class="grid place-items-center w-6 h-6 rounded-full border
+        {% if idx < step %}bg-emerald-500 border-emerald-500 text-white
+        {% elif idx == step %}bg-brand-600 border-brand-600 text-white
+        {% else %}bg-white border-slate-200 text-slate-400{% endif %}">
+        {% if idx < step %}{% icon "check" "w-3.5 h-3.5" %}{% else %}{{ idx }}{% endif %}
+      </span>
+      <span class="{% if idx == step %}text-slate-900{% else %}text-slate-400{% endif %}">{{ lbl }}</span>
+      {% if not forloop.last %}<span class="w-6 h-px bg-slate-200 hidden sm:block"></span>{% endif %}
+    </li>
+    {% endwith %}
+  {% endfor %}
+  {% endwith %}
+</ol>

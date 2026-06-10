@@ -1,0 +1,27 @@
+{% load nrq_extras %}
+<section class="card overflow-hidden mb-5">
+  <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+    <div class="flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full {% if tone == 'red' %}bg-red-500{% elif tone == 'amber' %}bg-amber-500{% else %}bg-brand-500{% endif %}"></span>
+      <h2 class="section-title">{{ title }}</h2>
+      <span class="badge badge-neutral">{{ rows|length }}</span>
+    </div>
+  </div>
+  <div class="divide-y divide-slate-50">
+    {% for s in rows %}
+    <div class="flex items-center justify-between px-5 py-3 hover:bg-slate-50/70">
+      <div class="flex items-center gap-3">
+        {% risk_badge s.risk_category %}
+        <a href="{% url 'patient_detail' s.patient.pk %}" class="font-medium text-slate-800 hover:text-brand-700">{{ s.patient.full_name }}</a>
+        <span class="text-xs text-slate-400">{{ s.patient.ward|default:"—" }} · last screened {{ s.created_at|date:"M j" }}</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="text-xs {% if tone == 'red' %}text-red-600 font-medium{% else %}text-slate-400{% endif %}">{{ note }} {{ s.reassessment_due|date:"M j" }}</span>
+        <a href="{% url 'new_screening' s.patient.pk %}" class="btn btn-secondary btn-sm">Reassess now</a>
+      </div>
+    </div>
+    {% empty %}
+    <div class="px-5 py-8 text-center text-sm text-slate-400">{{ empty }}</div>
+    {% endfor %}
+  </div>
+</section>

@@ -1,0 +1,147 @@
+{% load nrq_extras %}
+<!DOCTYPE html>
+<html lang="en">
+<head>{% include "_head.html" %}</head>
+<body class="bg-white text-slate-700">
+
+<!-- Nav -->
+<header class="sticky top-0 z-30 bg-white/85 backdrop-blur border-b border-slate-100">
+  <div class="max-w-6xl mx-auto px-5 h-16 flex items-center gap-3">
+    <a href="{% url 'landing' %}" class="flex items-center gap-2.5">
+      <span class="grid place-items-center w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm">{% icon "pulse" "w-5 h-5" %}</span>
+      <span class="font-bold text-slate-900">Nutrition Risk Queue</span>
+    </a>
+    <nav class="hidden md:flex items-center gap-7 ml-8 text-sm font-medium text-slate-600">
+      <a href="#problem" class="hover:text-slate-900">Problem</a>
+      <a href="#how" class="hover:text-slate-900">How it works</a>
+      <a href="#features" class="hover:text-slate-900">Features</a>
+      <a href="{% url 'pricing' %}" class="hover:text-slate-900">Plans</a>
+    </nav>
+    <div class="flex-1"></div>
+    <a href="{% url 'login' %}" class="btn btn-ghost btn-sm hidden sm:inline-flex">Sign in</a>
+    <a href="{% url 'demo_login' 'nurse' %}" class="btn btn-primary btn-sm">View demo dashboard</a>
+  </div>
+</header>
+
+<!-- Hero -->
+<section class="relative overflow-hidden">
+  <div class="absolute inset-0 bg-gradient-to-b from-brand-50/70 via-white to-white"></div>
+  <div class="relative max-w-6xl mx-auto px-5 pt-16 pb-14 grid lg:grid-cols-2 gap-12 items-center">
+    <div>
+      <span class="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white px-3 py-1 text-xs font-semibold text-brand-700">
+        {% icon "shield" "w-4 h-4" %} Deterministic clinical scoring · No AI guesswork
+      </span>
+      <h1 class="mt-5 text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.1]">
+        Catch nutrition risk before it becomes a complication.
+      </h1>
+      <p class="mt-5 text-lg text-slate-600 max-w-xl">
+        A simple clinical workflow for malnutrition screening, dietitian referrals,
+        and reassessment tracking — so nothing falls through the cracks after the form.
+      </p>
+      <div class="mt-7 flex flex-wrap gap-3">
+        <a href="{% url 'demo_login' 'nurse' %}" class="btn btn-primary">View demo dashboard {% icon "arrow-right" "w-4 h-4" %}</a>
+        <a href="{% url 'demo_login' 'nurse' %}" class="btn btn-secondary">Start screening</a>
+      </div>
+      <div class="mt-6 flex items-center gap-5 text-xs text-slate-500">
+        <span class="inline-flex items-center gap-1.5">{% icon "check" "w-4 h-4 text-emerald-500" %} NRS-2002 / MUST style</span>
+        <span class="inline-flex items-center gap-1.5">{% icon "check" "w-4 h-4 text-emerald-500" %} Role-based access</span>
+        <span class="inline-flex items-center gap-1.5">{% icon "check" "w-4 h-4 text-emerald-500" %} PDF / EHR export</span>
+      </div>
+    </div>
+
+    <!-- Hero metrics card -->
+    <div class="card shadow-soft p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div class="text-sm font-semibold text-slate-900">Today at a glance</div>
+        <span class="badge badge-low">Live demo data</span>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="rounded-xl bg-brand-50 p-4">
+          <div class="text-3xl font-extrabold text-brand-700">{{ metrics.screened_today }}</div>
+          <div class="text-xs font-medium text-slate-500 mt-1">Patients screened today</div>
+        </div>
+        <div class="rounded-xl bg-rose-50 p-4">
+          <div class="text-3xl font-extrabold text-rose-600">{{ metrics.high_risk_patients }}</div>
+          <div class="text-xs font-medium text-slate-500 mt-1">High-risk identified</div>
+        </div>
+        <div class="rounded-xl bg-amber-50 p-4">
+          <div class="text-3xl font-extrabold text-amber-600">{{ metrics.reassess_today }}</div>
+          <div class="text-xs font-medium text-slate-500 mt-1">Reassessments due today</div>
+        </div>
+        <div class="rounded-xl bg-red-50 p-4">
+          <div class="text-3xl font-extrabold text-red-600">{{ metrics.overdue_reassess }}</div>
+          <div class="text-xs font-medium text-slate-500 mt-1">Overdue items</div>
+        </div>
+      </div>
+      <a href="{% url 'demo_login' 'dietitian' %}" class="mt-4 btn btn-secondary w-full">Open the referral queue {% icon "arrow-right" "w-4 h-4" %}</a>
+    </div>
+  </div>
+</section>
+
+<!-- Problem -->
+<section id="problem" class="py-16 bg-slate-50 border-y border-slate-100">
+  <div class="max-w-5xl mx-auto px-5 text-center">
+    <h2 class="text-3xl font-bold text-slate-900">Nutrition risk is often missed until it becomes severe.</h2>
+    <p class="mt-3 text-slate-600 max-w-2xl mx-auto">Most hospitals already screen. The workflow breaks down <em>after</em> the form — when referrals and reassessments depend on memory and paper.</p>
+    <div class="mt-10 grid sm:grid-cols-3 gap-5 text-left">
+      {% include "nrq/_landing_problem.html" with t="Missed screening" d="Patients are admitted and never screened within policy windows." %}
+      {% include "nrq/_landing_problem.html" with t="Delayed referrals" d="High-risk patients wait days before a dietitian is even notified." %}
+      {% include "nrq/_landing_problem.html" with t="No reassessment visibility" d="Nobody can see who is overdue for a follow-up until it's late." %}
+    </div>
+  </div>
+</section>
+
+<!-- Solution / how -->
+<section id="how" class="py-16">
+  <div class="max-w-6xl mx-auto px-5">
+    <div class="text-center max-w-2xl mx-auto">
+      <h2 class="text-3xl font-bold text-slate-900">One workflow, end to end</h2>
+      <p class="mt-3 text-slate-600">From screening to referral to reassessment — tracked in one place.</p>
+    </div>
+    <div class="mt-10 grid md:grid-cols-4 gap-5">
+      {% include "nrq/_landing_step.html" with n="1" icon="screening" t="Screen patients" d="Familiar NRS-2002 / MUST-style screening at the bedside." %}
+      {% include "nrq/_landing_step.html" with n="2" icon="reports" t="Score risk" d="Instant, deterministic risk score with a clear breakdown." %}
+      {% include "nrq/_landing_step.html" with n="3" icon="referral" t="Refer dietitian" d="High-risk patients are referred to a dietitian automatically." %}
+      {% include "nrq/_landing_step.html" with n="4" icon="reassessment" t="Track reassessment" d="Due and overdue follow-ups surface before they're missed." %}
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section id="features" class="py-16 bg-slate-50 border-y border-slate-100">
+  <div class="max-w-6xl mx-auto px-5">
+    <h2 class="text-3xl font-bold text-slate-900 text-center">Built for clinical teams</h2>
+    <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      {% include "nrq/_landing_feature.html" with icon="screening" t="NRS-2002 / MUST screening" d="Two guided workflows with live BMI and score preview." %}
+      {% include "nrq/_landing_feature.html" with icon="reports" t="Automatic risk scoring" d="Deterministic logic in one auditable place — no AI scoring." %}
+      {% include "nrq/_landing_feature.html" with icon="referral" t="Dietitian referral queue" d="A prioritized, filterable queue of who needs attention now." %}
+      {% include "nrq/_landing_feature.html" with icon="reassessment" t="Reassessment reminders" d="Due-today and overdue worklists so follow-ups happen on time." %}
+      {% include "nrq/_landing_feature.html" with icon="export" t="PDF / EHR-ready export" d="Clean clinical PDF and JSON for future EHR integration." %}
+      {% include "nrq/_landing_feature.html" with icon="shield" t="Role-based & audit-friendly" d="Nurse, dietitian and manager roles with traceable scoring." %}
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="py-20">
+  <div class="max-w-4xl mx-auto px-5">
+    <div class="rounded-3xl bg-gradient-to-br from-brand-600 to-brand-800 text-white px-8 py-12 text-center shadow-soft">
+      <h2 class="text-3xl font-bold">Demo the workflow in under 5 minutes.</h2>
+      <p class="mt-3 text-brand-100">Sign in as a nurse, dietitian, or manager — no setup required.</p>
+      <div class="mt-7 flex flex-wrap justify-center gap-3">
+        <a href="{% url 'demo_login' 'nurse' %}" class="btn bg-white text-brand-700 hover:bg-brand-50">Continue as Nurse</a>
+        <a href="{% url 'demo_login' 'dietitian' %}" class="btn bg-brand-500/30 text-white border border-white/30 hover:bg-brand-500/50">Continue as Dietitian</a>
+        <a href="{% url 'demo_login' 'admin' %}" class="btn bg-brand-500/30 text-white border border-white/30 hover:bg-brand-500/50">Continue as Manager</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="border-t border-slate-100 py-8">
+  <div class="max-w-6xl mx-auto px-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+    <span>© Nutrition Risk Queue — demo product. Not a certified medical device.</span>
+    <span>Supports clinical workflow · Designed for local policy review</span>
+  </div>
+</footer>
+</body>
+</html>

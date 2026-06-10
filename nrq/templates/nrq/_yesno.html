@@ -1,0 +1,14 @@
+{% load nrq_extras %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-xl border border-slate-100 p-3">
+  <span class="text-sm text-slate-700">{{ q }}</span>
+  <div class="flex gap-1.5 shrink-0">
+    {% for opt in "no,yes,unknown"|split:"," %}
+    <label class="cursor-pointer">
+      <input type="radio" name="{{ field }}" value="{{ opt }}" x-model="f.{{ field }}" class="peer sr-only">
+      <span class="block rounded-lg border px-3 py-1.5 text-xs font-semibold capitalize transition
+                   border-slate-200 text-slate-500 hover:border-slate-300
+                   peer-checked:border-brand-500 peer-checked:bg-brand-600 peer-checked:text-white">{{ opt }}</span>
+    </label>
+    {% endfor %}
+  </div>
+</div>

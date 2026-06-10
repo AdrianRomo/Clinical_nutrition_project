@@ -1,0 +1,8 @@
+<a href="{% url 'referral_queue' %}?filter={{ filter }}" class="flex items-center justify-between rounded-xl border border-slate-100 px-3.5 py-2.5 hover:bg-slate-50 transition">
+  <span class="flex items-center gap-2.5 text-sm text-slate-600">
+    <span class="w-2 h-2 rounded-full
+      {% if color == 'red' %}bg-red-500{% elif color == 'amber' %}bg-amber-500{% elif color == 'emerald' %}bg-emerald-500{% else %}bg-brand-500{% endif %}"></span>
+    {{ label }}
+  </span>
+  <span class="text-sm font-bold {% if color == 'red' and value %}text-red-600{% else %}text-slate-900{% endif %}">{{ value }}</span>
+</a>
