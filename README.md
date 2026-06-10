@@ -14,7 +14,10 @@ queue of patients who need nutrition reassessment today.
 ## Tech stack
 
 - **Backend:** Django 6
-- **UI:** Django templates + HTMX + Tailwind CSS (both via CDN, no Node build)
+- **UI:** Django templates + HTMX + Tailwind CSS — all assets **self-hosted**
+  (`nrq/static/`), so the app renders fully offline. The built CSS is committed;
+  Node is only needed when changing styles: `npm install && npm run build:css`
+  (or `npm run watch:css` during development).
 - **DB:** SQLite for local dev; switch to Postgres via `DATABASE_URL`
 - **PDF:** ReportLab (pure-Python, no system libraries to install)
 - **Auth:** Django auth; roles are auth Groups (Nurse, Dietitian, Admin)
@@ -203,8 +206,13 @@ nrq/               The application
 - All scoring stays in `nrq/scoring.py` (deterministic, unit-tested). UI never
   re-implements scoring; the screening wizard's live preview *mirrors* it for UX
   only — the saved result is always computed server-side.
-- Shared UI lives in `_head.html` (Tailwind config + component classes) and
-  reusable partials (`_stat_card`, `_referral_row`, `_yesno`, `_kv`, etc.).
+- Shared UI: `_head.html` holds meta + self-hosted asset tags only; the Tailwind
+  theme lives in `tailwind.config.js` and component classes in
+  `static_src/input.css` (rebuild with `npm run build:css`). Reusable partials:
+  `_stat_card`, `_referral_row`, `_yesno`, `_kv`, etc.
+- Gotcha: `{% block %}` tags inside an `{% include %}`d template are never
+  overridden by child templates — `title`/`head_extra` blocks therefore live in
+  `base.html`, not `_head.html`.
 - Demo data/users live in `nrq/demo.py`; the `seed_demo` command and the
   in-app one-click demo both call it.
 ```

@@ -1,7 +1,11 @@
 {% load nrq_extras %}
 <!DOCTYPE html>
 <html lang="en">
-<head>{% include "_head.html" %}</head>
+<head>
+{% include "_head.html" %}
+<title>{% block title %}Nutrition Risk Queue{% endblock %}</title>
+{% block head_extra %}{% endblock %}
+</head>
 <body class="bg-slate-50">
 {% if user.is_authenticated %}
 <div class="min-h-screen flex" x-data="{ sidebar: false }">
