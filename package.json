@@ -1,0 +1,13 @@
+{
+  "name": "nutrition-risk-queue",
+  "version": "1.0.0",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i static_src/input.css -o nrq/static/css/app.css --minify",
+    "watch:css": "tailwindcss -c tailwind.config.js -i static_src/input.css -o nrq/static/css/app.css --watch"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  },
+  "private": true
+}
