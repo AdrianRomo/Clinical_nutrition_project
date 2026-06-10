@@ -1,0 +1,14 @@
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+db.sqlite3
+.env
+.git/
+.gitignore
+.pytest_cache/
+staticfiles/
+.claude/
+.DS_Store
+Dockerfile
+docker-compose.yml

@@ -23,7 +23,17 @@ queue of patients who need nutrition reassessment today.
 - **Auth:** Django auth; roles are auth Groups (Nurse, Dietitian, Admin)
 - **Tests:** pytest + pytest-django
 
-## Quick start
+## Quick start (Docker)
+
+```bash
+docker compose up --build
+```
+
+Open http://127.0.0.1:8000/ — migrations run automatically and fake demo data
+is seeded on first start (the SQLite DB persists in the `nrq_data` volume).
+Sign in with the one-click demo buttons or the credentials below.
+
+## Quick start (local Python)
 
 ```bash
 # 1. Create a virtualenv and install dependencies

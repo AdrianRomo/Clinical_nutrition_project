@@ -1,0 +1,25 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DEBUG: "True"            # demo configuration — serves static files via runserver
+      DEMO_MODE: "True"        # demo badge + one-click role login + auto-seed
+      SECRET_KEY: "docker-demo-insecure-change-me"
+      ALLOWED_HOSTS: "127.0.0.1,localhost,0.0.0.0"
+      SQLITE_PATH: "/data/db.sqlite3"
+      # To use Postgres instead: uncomment psycopg in requirements.txt,
+      # rebuild, and set e.g.
+      # DATABASE_URL: "postgres://nrq:nrq@db:5432/nrq"
+    volumes:
+      - nrq_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  nrq_data:
